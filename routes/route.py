@@ -3,12 +3,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from models.models import Likes, Tweet, Follows, Post
 from fastapi import FastAPI, Depends, HTTPException
-from sqlalchemy.orm import Session
 from database.database import get_db, Base, engine
 from schemas.scheme import PostOut, PostCreate
+from prometheus_fastapi_instrumentator import Instrumentator
 
 @asynccontextmanager
-async def lifespan():
+async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     print("Database created")
@@ -17,12 +17,10 @@ async def lifespan():
     print("Connection closed")
 
 app = FastAPI(
-    title="Recipe Service API",
-    description="API for recipes cooking ",
     version="1.0.0",
     lifespan=lifespan
 )
-
+Instrumentator().instrument(app).expose(app)
 
 @app.post("/post", response_model=PostOut, status_code=201, summary="Создание поста",
     description="Создаем пост пользователя")
@@ -39,7 +37,7 @@ async def create_post(post_data: PostCreate, db: AsyncSession = Depends(get_db))
     return new_post
 
 @app.delete("/tweets/{tweet_id}")
-async def delete_tweet(tweet_id: int, user_id: int, db: Session = Depends(get_db)):
+async def delete_tweet(tweet_id: int, user_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(Tweet).where(
             Tweet.id == tweet_id,
@@ -54,7 +52,7 @@ async def delete_tweet(tweet_id: int, user_id: int, db: Session = Depends(get_db
     return {"message": "deleted"}
 
 @app.post("/follow")
-async def follow(user_id: int, target_id: int, db: Session = Depends(get_db)):
+async def follow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Follows).where(
         Follows.follower_id == user_id,
         Follows.following_id == target_id
@@ -62,20 +60,23 @@ async def follow(user_id: int, target_id: int, db: Session = Depends(get_db)):
     )
     if not result:
         return {"message": "already following"}
-    if not follow(target_id, user_id):
-        return {"error": "user not found"}
-    db.add(follow)
-    db.commit()
-    return {"message": "followed"}
+    if user_id == target_id:
+        return {"error": "cannot follow yourself"}
+    new_follow = Follows(
+    follower_id=user_id,
+    following_id=target_id
+)
+
+    db.add(new_follow)
 
 @app.delete("/unfollow")
-def unfollow(user_id: int, target_id: int, db: Session = Depends(get_db)):
+def unfollow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db)):
     follow = db.query(Follows).filter(
         Follows.follower_id == user_id,
         Follows.following_id == target_id
     ).first()
-    if not follow:
-        return {"error": "user not found"}
+    if user_id == target_id:
+        return {"error": "cannot follow yourself"}
     db.delete(follow)
     db.commit()
     return {"message": "unfollowed"}

@@ -1,0 +1,7 @@
+sqlalchemy
+sqlalchemy.orm
+fastapi
+requests
+psycopg2-binary
+alembic
+uvicorn
