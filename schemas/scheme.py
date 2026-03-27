@@ -1,7 +1,9 @@
 from pydantic import BaseModel
 
+
 class PostCreate(BaseModel):
     text: str
+
 
 class PostOut(BaseModel):
     id: int
@@ -14,6 +16,7 @@ class PostOut(BaseModel):
 
 class TweetCreate(BaseModel):
     text: str
+
 
 class TweetOut(BaseModel):
     id: int

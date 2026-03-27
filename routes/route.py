@@ -1,11 +1,11 @@
 from contextlib import asynccontextmanager
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from models.models import Likes, Tweet, Follows, Post
+from models.models import Likes, Tweet, Follows, Post, User
 from fastapi import FastAPI, Depends, HTTPException
 from database.database import get_db, Base, engine
 from schemas.scheme import PostOut, PostCreate
-from prometheus_fastapi_instrumentator import Instrumentator
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -13,21 +13,30 @@ async def lifespan(app: FastAPI):
         await conn.run_sync(Base.metadata.create_all)
     print("Database created")
     yield
-    await engine.dispose()
     print("Connection closed")
 
 app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
-Instrumentator().instrument(app).expose(app)
+@app.get("/posts")
+async def get_posts(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(Post))
+    return result.scalars().all()
+
+@app.post("/users")
+async def create_user(username: str, db: AsyncSession = Depends(get_db)):
+    user = User(username=username)
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
 
 @app.post("/post", response_model=PostOut, status_code=201, summary="Создание поста",
     description="Создаем пост пользователя")
 async def create_post(post_data: PostCreate, db: AsyncSession = Depends(get_db)):
     new_post = Post(
-        id=post_data.text,
-        text=post_data.text,
+        username=post_data.username,
         likes=0,
         views=0
     )
@@ -35,6 +44,7 @@ async def create_post(post_data: PostCreate, db: AsyncSession = Depends(get_db))
     await db.commit()
     await db.refresh(new_post)
     return new_post
+
 
 @app.delete("/tweets/{tweet_id}")
 async def delete_tweet(tweet_id: int, user_id: int, db: AsyncSession = Depends(get_db)):
@@ -47,9 +57,10 @@ async def delete_tweet(tweet_id: int, user_id: int, db: AsyncSession = Depends(g
     tweet = result.scalar_one_or_none()
     if not tweet:
         return {404: "tweet not found"}
-    db.delete(tweet)
-    db.commit()
+    await db.delete(tweet)
+    await db.commit()
     return {"message": "deleted"}
+
 
 @app.post("/follow")
 async def follow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db)):
@@ -58,28 +69,37 @@ async def follow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db
         Follows.following_id == target_id
         )
     )
-    if not result:
+    existing = result.scalar_one_or_none()
+    if existing:
         return {"message": "already following"}
     if user_id == target_id:
         return {"error": "cannot follow yourself"}
     new_follow = Follows(
     follower_id=user_id,
-    following_id=target_id
-)
-
+    following_id=target_id)
     db.add(new_follow)
+    await db.commit()
+    return {"message": "followes"}
+
 
 @app.delete("/unfollow")
-def unfollow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db)):
-    follow = db.query(Follows).filter(
-        Follows.follower_id == user_id,
-        Follows.following_id == target_id
-    ).first()
-    if user_id == target_id:
-        return {"error": "cannot follow yourself"}
-    db.delete(follow)
-    db.commit()
+async def unfollow(user_id: int, target_id: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(Follows).where(
+            Follows.follower_id == user_id,
+            Follows.following_id == target_id
+        )
+    )
+    follow = result.scalar_one_or_none()
+
+    if not follow:
+        raise HTTPException(404, "not following")
+
+    await db.delete(follow)
+    await db.commit()
+
     return {"message": "unfollowed"}
+
 
 @app.post("/tweets/{tweet_id}/like")
 async def like_tweet(
@@ -104,6 +124,7 @@ async def like_tweet(
     await db.commit()
 
     return {"message": "liked"}
+
 
 @app.delete("/tweets/{tweet_id}/like")
 async def unlike(
@@ -136,7 +157,7 @@ async def get_feed(user_id: int, db: AsyncSession = Depends(get_db)):
         )
     )
     following_ids = following_result.scalars().all()
-
+    
     result = await db.execute(
         select(
             Tweet,
