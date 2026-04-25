@@ -1,6 +1,7 @@
 import pytest
 import os
 
+
 @pytest.mark.asyncio
 async def test_upload_media(client):
     test_file_path = "test_upload.jpg"
@@ -13,7 +14,7 @@ async def test_upload_media(client):
             response = await client.post(
                 "/api/medias",
                 headers={"api-key": "test"},
-                files={"file": ("test.jpg", f, "image/jpeg")}
+                files={"file": ("test.jpg", f, "image/jpeg")},
             )
 
         assert response.status_code == 200

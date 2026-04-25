@@ -1,4 +1,3 @@
-
 from database.database import Base
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table
 from sqlalchemy.orm import relationship
@@ -6,7 +5,7 @@ from sqlalchemy.orm import relationship
 
 class User(Base):
     __tablename__ = "users"
-    
+
     id = Column(Integer, primary_key=True)
     username = Column(String, unique=True)
     api_key = Column(String, unique=True, index=True)

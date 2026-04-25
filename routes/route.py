@@ -30,11 +30,11 @@ Author = aliased(User)
 
 from contextlib import asynccontextmanager
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-
 
     async with async_session() as db:
         result = await db.execute(select(User).where(User.api_key == "test"))
@@ -53,11 +53,11 @@ async def lifespan(app: FastAPI):
             await db.commit()
     yield
 
+
 app = FastAPI(lifespan=lifespan)
 
 app.mount(
-    "/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), 
-    name="static"
+    "/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static"
 )
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 app.mount(
@@ -66,9 +66,10 @@ app.mount(
     name="css",
 )
 app.mount(
-    "/js", StaticFiles(directory=os.path.join(BASE_DIR, "templates", "js")), 
-    name="js"
+    "/js", StaticFiles(directory=os.path.join(BASE_DIR, "templates", "js")), name="js"
 )
+
+
 async def get_current_user(
     api_key: str = Header(...), db: AsyncSession = Depends(get_db)
 ) -> User:
@@ -96,16 +97,14 @@ async def upload_media(
 
     upload_dir = os.path.join(BASE_DIR, "static", "media")
     os.makedirs(upload_dir, exist_ok=True)
-    
 
     filename_raw = file.filename or "unnamed"
     ext = os.path.splitext(filename_raw)[1].lower()
 
-    
     allowed_exts = {".jpg", ".jpeg", ".png", ".gif", ".mp4", ".mov"}
     if ext not in allowed_exts:
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
-    
+
     filename = f"{uuid.uuid4()}{ext}"
 
     path = os.path.join(upload_dir, filename)
@@ -120,8 +119,7 @@ async def upload_media(
     await db.commit()
     await db.refresh(media)
 
-    return {"result": True, "media_id": media.id, 
-            "media_url": f"/{relative_path}"}
+    return {"result": True, "media_id": media.id, "media_url": f"/{relative_path}"}
 
 
 @router.delete("/tweets/{tweet_id}")
@@ -171,7 +169,6 @@ async def like_tweet(
     await db.commit()
 
 
-
 @router.delete("/tweets/{tweet_id}/likes")
 async def unlike_tweet(
     tweet_id: int,
@@ -179,8 +176,7 @@ async def unlike_tweet(
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
-        select(Likes).where(Likes.user_id == user.id, 
-                            Likes.tweet_id == tweet_id)
+        select(Likes).where(Likes.user_id == user.id, Likes.tweet_id == tweet_id)
     )
     like = result.scalar_one_or_none()
 
@@ -261,10 +257,8 @@ async def get_me(
         "user": {
             "id": user.id,
             "username": user.username,
-            "followers": [{"id": u.id, 
-                           "username": u.username} for u in followers],
-            "following": [{"id": u.id, 
-                           "username": u.username} for u in following],
+            "followers": [{"id": u.id, "username": u.username} for u in followers],
+            "following": [{"id": u.id, "username": u.username} for u in following],
         },
     }
 
@@ -285,8 +279,7 @@ async def create_tweet(
     tweet_media_ids = data.get("tweet_media_ids", [])
 
     if not tweet_data:
-        raise HTTPException(status_code=400, 
-                            detail="Missing tweet_data")
+        raise HTTPException(status_code=400, detail="Missing tweet_data")
 
     tweet = Tweet(text=tweet_data, user_id=user.id)
     db.add(tweet)
@@ -298,8 +291,7 @@ async def create_tweet(
             media = result.scalar_one_or_none()
             if media:
                 await db.execute(
-                    tweet_media.insert().values(tweet_id=tweet.id, 
-                                                media_id=media.id)
+                    tweet_media.insert().values(tweet_id=tweet.id, media_id=media.id)
                 )
 
         await db.commit()
@@ -314,16 +306,14 @@ async def get_tweets(
     db: AsyncSession = Depends(get_db),
     sort: Optional[str] = "popular",
 ):
-    query = select(Tweet, Author).join(Author, 
-                                       Author.id == Tweet.user_id)
+    query = select(Tweet, Author).join(Author, Author.id == Tweet.user_id)
 
     if sort == "oldest":
         query = query.order_by(asc(Tweet.id))
     elif sort == "popular":
         query = (
             query.outerjoin(Likes, Likes.tweet_id == Tweet.id)
-            .group_by(Tweet.id, Tweet.text, Tweet.user_id, Author.id, 
-                      Author.username)
+            .group_by(Tweet.id, Tweet.text, Tweet.user_id, Author.id, Author.username)
             .order_by(desc(func.count(Likes.id)))
         )
     else:
@@ -421,7 +411,8 @@ async def get_user_profile(
             "following": following_list,
             "is_following": is_following,
         },
-        "tweets": response_tweets
+        "tweets": response_tweets,
     }
+
 
 app.include_router(router, prefix="/api", tags=["api"])
