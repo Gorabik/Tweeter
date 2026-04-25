@@ -72,13 +72,12 @@ app.mount(
 async def get_current_user(
     api_key: str = Header(...), db: AsyncSession = Depends(get_db)
 ) -> User:
-    print(f"Received api_key: {api_key}")
     result = await db.execute(select(User).where(User.api_key == api_key))
     user = result.scalar_one_or_none()
-    print(f"Found user: {user}")
     if not user:
-        raise HTTPException(status_code=401, detail="Invalid API key")
+        print("C401")
 
+        raise HTTPException(status_code=401, detail="Invalid API key")
     return user
 
 
@@ -169,7 +168,7 @@ async def like_tweet(
     like = Likes(user_id=user.id, tweet_id=tweet_id)
     db.add(like)
     await db.commit()
-
+    return {"result": True}
 
 
 @router.delete("/tweets/{tweet_id}/likes")

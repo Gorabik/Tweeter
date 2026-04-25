@@ -1,5 +1,6 @@
+import asyncio
+import pytest
 import pytest_asyncio
-from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from database.database import Base, get_db, DATABASE_URL
@@ -26,6 +27,14 @@ async def async_engine():
 
     await engine.dispose()
 
+@pytest.fixture
+async def user(db_session):
+    user = User(username="apiuser", api_key="usertest")
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+    
 @pytest_asyncio.fixture
 async def db_session(async_engine):
     async_session = sessionmaker(
@@ -43,6 +52,14 @@ async def db_session(async_engine):
 
         yield session
 
+
+@pytest.fixture(scope="session")
+def event_loop():
+    loop = asyncio.get_event_loop_policy().new_event_loop()
+    yield loop
+    loop.close()
+
+    
 @pytest_asyncio.fixture  
 async def client(db_session): 
     async def override_get_db():
@@ -59,6 +76,28 @@ async def client(db_session):
         yield client
     
     app.dependency_overrides.clear()
+
+@pytest.mark.asyncio
+async def test_invalid_api_key_returns_401(client):
+    response = await client.delete("/api/tweets/1", headers={"api-key": "wrong_key"})
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid API key"
+    
+@pytest.mark.asyncio
+async def test_home_page_returns_html(client):
+    response = await client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+
+@pytest.mark.asyncio
+async def test_favicon(client):
+    response = await client.get("/favicon.ico")
+    assert response.status_code in (200, 404)
+
+@pytest.mark.asyncio
+async def test_home_page(client):
+    response = await client.get("/")
+    assert response.status_code == 200
 
 @pytest_asyncio.fixture(autouse=True)
 async def clean_db(async_engine):
