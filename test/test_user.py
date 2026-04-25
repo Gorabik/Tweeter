@@ -1,15 +1,9 @@
 from test_tweets import get_headers
 import pytest
-
-from unittest.mock import AsyncMock, MagicMock
-from sqlalchemy.ext.asyncio import AsyncSession
-
+from unittest.mock import (AsyncMock, MagicMock)
 from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from routes.route import app, lifespan
-from models.models import User
-
 
 @pytest.mark.asyncio
 async def test_lifespan_creates_users(monkeypatch):

@@ -1,5 +1,4 @@
 import pytest
-
 from models.models import Tweet
 
 def get_headers(api_key: str):
@@ -10,7 +9,7 @@ async def test_create_tweet(client):
     response = await client.post(
         "/api/tweets",
         headers={"api-key": "test", "Content-Type": "application/json"},
-        json={"tweet_data": "Тестовый твит", "tweet_media_ids": []}
+        json={"tweet_data": "Text tweet", "tweet_media_ids": []}
     )
     assert response.status_code == 200
     data = response.json()
@@ -35,7 +34,7 @@ async def test_create_tweet_with_media(client):
     response = await client.post(
         "/api/tweets",
         headers={"api-key": "test", "Content-Type": "application/json"},
-        json={"tweet_data": "Твит с картинкой", "tweet_media_ids": [media_id]}
+        json={"tweet_data": "tweet with pic", "tweet_media_ids": [media_id]}
     )
     assert response.status_code == 200
     data = response.json()
@@ -199,14 +198,14 @@ async def test_create_tweet_with_invalid_media(client):
         headers={"api-key": "test"},
         json={
             "tweet_data": "bad media",
-            "tweet_media_ids": [999999]
+            "tweet_media_ids": [999]
         }
     )
 
     assert res.status_code == 200
     
 @pytest.mark.asyncio
-async def test_delete_other_user_tweet_returns_permission_error(client, user, db_session):
+async def test_delete_other_user_tweet(client, user, db_session):
     tweet = Tweet(
     text="Чужой твит", 
     user_id=user.id,

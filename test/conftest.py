@@ -1,12 +1,13 @@
 import asyncio
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.ext.asyncio import (create_async_engine,
+                                    AsyncSession)
 from sqlalchemy.orm import sessionmaker
-from database.database import Base, get_db, DATABASE_URL
+from database.database import Base, get_db
 from models.models import User
 from routes.route import app
-from httpx import AsyncClient, ASGITransport 
+from httpx import (AsyncClient, ASGITransport)
 import sys
 import os
 
