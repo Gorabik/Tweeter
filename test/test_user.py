@@ -91,8 +91,7 @@ async def test_get_me(client):
     assert "id" in data["user"]
     assert "followers" in data["user"]
     assert "following" in data["user"]
-77-82, 121-123, 134-152, 165-172, 185-193, 209-215, 231-237, 250-259, 274, 295-309, 335-359, 372, 375-395, 398-415
-77-82, 87, 121-123, 134-152, 165-172, 185-193, 209-215, 231-237, 250-259, 274, 295-309, 335-359, 372, 375-395, 398-415
+
 @pytest.mark.asyncio
 async def test_follow_twice(client):
     await client.post("/api/users/2/follow", headers={"api-key": "test"})

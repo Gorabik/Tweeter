@@ -46,10 +46,8 @@ DATABASE_URL=postgresql+asyncpg://user:password@db:5432/dbname
 ### 3. Запуск через Docker
 
 ```bash
-docker-compose up --build
+docker-compose up -d --build
 ```
-
----
 
 ## API эндпоинты
 
@@ -60,7 +58,10 @@ docker-compose up --build
 * `POST /api/users/{id}/follow` — подписаться
 * `DELETE /api/users/{id}/follow` — отписаться
 
----
+На картинках ниже можно увидеть, текущего пользователя и профиль другого пользователя, где можно подписаться и отписаться
+![Pasted image (3).png](file.jpg/Pasted%20image%20%283%29.png)
+![Pasted image (4).png](file.jpg/Pasted%20image%20%284%29.png)
+
 
 ### Твиты
 
@@ -68,14 +69,18 @@ docker-compose up --build
 * `GET /api/tweets` — получить ленту
 * `DELETE /api/tweets/{id}` — удалить твит
 
----
+На картинке ниже можно увидеть, как был создан твит и отправлен в ленту.
+При нажатии три точки рядом с постом, можно увидеть, кнопку удаления поста
+![Pasted image.png](file.jpg/Pasted%20image.png)
 
 ### Лайки
 
 * `POST /api/tweets/{id}/likes` — лайк
 * `DELETE /api/tweets/{id}/likes` — убрать лайк
 
----
+На картинке ниже можно увидеть, как был поставлен лайк текущим пользователем и лайк от другого пользователя, 
+при повторном нажатии, лайк текущего пользователя уйдет
+![Pasted image (2).png](file.jpg/Pasted%20image%20%282%29.png)
 
 ### Медиа
 
@@ -86,7 +91,9 @@ docker-compose up --build
 * `.jpg`, `.jpeg`, `.png`, `.gif`
 * `.mp4`, `.mov`
 
----
+На картинке ниже можно увидеть, кнопку изображения рядом с постом, при нажатии на нее, можно выбрать картинку,
+написать пост и отправить в ленту
+![Pasted image.png](file.jpg/Pasted%20image.png)
 
 ## Аутентификация
 
@@ -145,20 +152,7 @@ pytest --cov=routes
   * newest
   * oldest
 
----
-
-## Возможные улучшения
-
-* увеличить покрытие тестами до 80%+
-* добавить pagination
-* улучшить обработку ошибок
-* добавить логирование
-* вынести бизнес-логику в сервисный слой
-
----
 
 ## Автор
 
-Max Yugay
-
----
+Югай Максим
