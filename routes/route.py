@@ -11,7 +11,7 @@ from fastapi import (
     Header,
     HTTPException,
     Request,
-    UploadFile,
+    UploadFile
 )
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,7 +32,7 @@ from contextlib import asynccontextmanager
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
